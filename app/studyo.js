@@ -444,7 +444,7 @@ export function studyoKur(c) {
   const uclu = (alan, v) => `<div class="st-uc">${[0, 1, 2].map((i) => sayiAlan(`${alan}.${i}`, v?.[i] ?? 0, 0.5)).join('')}</div>`;
   function kokKur() {
     if (kok) return;
-    const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = '/astronomer-observatory/app/studyo.css?v=1'; document.head.append(link);
+    const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = '/astronomer-observatory/app/studyo.css?v=2'; document.head.append(link);
     kok = document.createElement('div'); kok.id = 'studyo-kok'; kok.hidden = true; kok.setAttribute('role', 'dialog'); kok.setAttribute('aria-label', 'Video Studio');
     document.body.append(kok);
     kok.innerHTML = `<header class="st-ust"></header><aside class="st-sol"></aside>

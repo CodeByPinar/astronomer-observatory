@@ -266,7 +266,7 @@ body.mobil .fp-mobil { display: block; } body.mobil .fp-ipucu { display: none; }
   .etiket .k { font-size: 11px; max-width: 170px; }
 }
 </style>
-<script>window.AO_GENEL = {"taban":"/astronomer-observatory/","zaman":"2026-12-03T23:25:53.414Z","tarih":"4 Aralık 2026","tarihEn":"4 December 2026","gok":{"ayarlar":"gok/ayarlar.json","parlak-yildizlar":"gok/parlak-yildizlar.json","otegezegen?mod=tum":"gok/otegezegen-tum.json"}};</script>
+<script>window.AO_GENEL = {"taban":"/astronomer-observatory/","zaman":"2026-12-03T23:35:32.884Z","tarih":"4 Aralık 2026","tarihEn":"4 December 2026","gok":{"ayarlar":"gok/ayarlar.json","parlak-yildizlar":"gok/parlak-yildizlar.json","otegezegen?mod=tum":"gok/otegezegen-tum.json"}};</script>
 <script src="/astronomer-observatory/app/genel.js"></script>
 <script type="importmap">
 { "imports": { "three": "/astronomer-observatory/vendor/three/build/three.module.js", "three/addons/": "/astronomer-observatory/vendor/three/examples/jsm/" } }
@@ -332,8 +332,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { varliklariYukle, kampusOlustur } from '/astronomer-observatory/app/kampus.js?v=4';
-import { studyoKur } from '/astronomer-observatory/app/studyo.js?v=2';
+import { varliklariYukle, kampusOlustur } from '/astronomer-observatory/app/kampus.js?v=5';
+import { studyoKur } from '/astronomer-observatory/app/studyo.js?v=3';
 import { OFIS, TELESKOP, teleskopAdim } from '/astronomer-observatory/app/ortak.js';
 import { i18nBaslat, t, tv, dil, dilAyarla, dilDinle, uygula as i18nUygula, kisaZamanB, saatB, sayiB, eksikCeviriler } from '/astronomer-observatory/app/i18n.js';
 import { kabukKur, kabukGuncelle, bolumAc, panelYoneticisi, aramaKapat } from '/astronomer-observatory/app/kabuk.js';
@@ -3982,7 +3982,9 @@ async function baslat() {
     else { if (aoEtkin) composer.render(dt); else renderer.render(sahne, kamera); etiketRenderer.render(sahne, kamera); }
     if (t - sonC > 0.12) { etiketCakismalari(); sonC = t; }
     olcT += ham; olcN++; if (olcT > 1) { sonFps = olcN / olcT; olcT = 0; olcN = 0; }
-    if (fpsK && t > 2) { fpsT += ham; fpsN++; if (fpsT > 4) { fpsK = false; const fps = fpsN / fpsT; if (aoEtkin && fps < 28) { aoEtkin = false; console.info(`[kalite] ${fps.toFixed(1)} FPS; ortam gölgelendirmesi bu oturum için kapatıldı.`); } } }
+    if (fpsK && t > 2) { fpsT += ham; fpsN++; if (fpsT > 4) { fpsK = false; const fps = fpsN / fpsT; if (aoEtkin && fps < 28) { aoEtkin = false; console.info(`[kalite] ${fps.toFixed(1)} FPS; ortam gölgelendirmesi bu oturum için kapatıldı.`); }
+      // Yavaş telefonlarda akıcılık için çözünürlük ve gölge haritası düşürülür (sekme görünürken ölçülür)
+      if (MOBIL && fps < 24 && document.visibilityState === 'visible') { renderer.setPixelRatio(1); gunes.shadow.mapSize.set(1024, 1024); gunes.shadow.map?.dispose(); gunes.shadow.map = null; boyutla(); console.info(`[kalite] ${fps.toFixed(1)} FPS; telefon için çözünürlük düşürüldü.`); } } }
   });
 
   window.__ofis = {

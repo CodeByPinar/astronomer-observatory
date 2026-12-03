@@ -48,6 +48,6 @@
   // Arayüz: bağlantı göstergesi "canlı" yerine genel önizlemeyi belirtir; mesai düğmesi gizlenir
   const etiket = () => document.documentElement.style.setProperty('--genel-etiket', JSON.stringify(L(`Genel önizleme · salt okunur · ${A.tarih}`, `Public preview · read-only · ${A.tarihEn}`)));
   const stil = document.createElement('style');
-  stil.textContent = '#c-baglanti-metin{font-size:0!important}#c-baglanti-metin::after{content:var(--genel-etiket);font-size:12px}#c-baglanti .nokta{background:#2f6fd6!important;box-shadow:0 0 0 3px rgba(47,111,214,.15)!important}#mesai-dugme{display:none!important}';
+  stil.textContent = '#c-baglanti-metin{font-size:0!important}#c-baglanti-metin::after{content:var(--genel-etiket);font-size:12px}#c-baglanti .nokta{background:#2f6fd6!important;box-shadow:0 0 0 3px rgba(47,111,214,.15)!important}#mesai-dugme{display:none!important}@media (max-width:759px){#c-mesai{display:none!important}}';
   document.head.append(stil); etiket(); addEventListener('ao:dil', etiket);
 })();

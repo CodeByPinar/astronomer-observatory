@@ -97,5 +97,11 @@ body.studyo-acik > :not(#sahne):not(#studyo-kok):not(#yukleme):not(script):not(s
 @media (max-width: 900px) {
   #studyo-kok { grid-template: "ust" auto "orta" minmax(200px, 42vh) "alt" 150px "sol" auto "sag" auto / 1fr; overflow: auto; }
   .st-ust { flex-wrap: wrap; padding: 8px; } .st-arac { flex-wrap: wrap; margin-left: 0; }
-  .st-sol, .st-sag { border: 0; border-top: 1px solid #1b2639; } .st-liste { max-height: 240px; }
+  .st-sol, .st-sag { border: 0; border-top: 1px solid #1b2639; }
+  /* Tek sütunda paneller kendi yüksekliğini alır; sayfa dikey kayar */
+  .st-liste { flex: none; max-height: 260px; }
+  .st-bolme { flex: none; overflow: visible; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .st-alt .st-baslik span:last-child { display: none; }
+  .st-tasima { gap: 5px; padding: 6px 8px; }
+  .st-s { grid-template-columns: 96px minmax(0, 1fr); }
 }

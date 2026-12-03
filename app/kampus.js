@@ -11,6 +11,8 @@ import { agacUret, agacMalzemeleri, AGAC_TURLERI, caliUret, obekUret, citUret, b
 const PI = Math.PI, G = -0.32;
 const DOKULAR = ['asphalt_02_diff', 'asphalt_02_nor', 'asphalt_02_rough', 'leafy_grass_diff', 'leafy_grass_nor', 'concrete_pavers_diff', 'concrete_pavers_nor', 'herringbone_pavement_03_diff', 'herringbone_pavement_03_nor', 'bark_brown_02_diff', 'bark_brown_02_nor', 'pine_bark_diff', 'pine_bark_nor', 'gravel_floor_02_diff', 'gravel_floor_02_nor', 'wood_chips_diff', 'wood_chips_nor'];
 const MODELLER = ['shrub_02', 'shrub_03', 'fern_02', 'flower_ursinia', 'planter_box_02', 'rock_moss_set_01'];
+// Telefonlarda yalnızca kayalar yüklenir; yakın plan bitki modellerinin yerini prosedürel karşılıkları alır
+const MODELLER_MOBIL = ['rock_moss_set_01'];
 
 // ------------------------------------------------------------
 // Varlık yükleme (Poly Haven, CC0): dokular, HDRI, glTF modeller
@@ -35,12 +37,13 @@ export async function varliklariYukle(renderer, { mobil = false } = {}) {
   const tl = new THREE.TextureLoader(), isler = [], an = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   for (const ad of DOKULAR) {
     if (mobil && ad.endsWith('_nor') && !ad.startsWith('asphalt')) continue;
-    isler.push(tl.loadAsync(`/astronomer-observatory/models/dokular/${ad}.jpg`).then((t) => { if (ad.endsWith('_diff')) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; V.doku[ad] = t; }).catch(() => V.hatalar.push(ad)));
+    // Telefonlarda 512 piksellik dokular (toplam ≈1 MB) kullanılır
+    isler.push(tl.loadAsync(`/astronomer-observatory/models/dokular/${mobil ? 'm/' : ''}${ad}.jpg`).then((t) => { if (ad.endsWith('_diff')) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; V.doku[ad] = t; }).catch(() => V.hatalar.push(ad)));
   }
-  isler.push(tl.loadAsync('/astronomer-observatory/models/hdri/gok_4k.jpg').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; V.gok = t; }).catch(() => V.hatalar.push('gok_4k')));
-  isler.push(new HDRLoader().loadAsync('/astronomer-observatory/models/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr').then((t) => { t.mapping = THREE.EquirectangularReflectionMapping; const p = new THREE.PMREMGenerator(renderer); V.ortam = p.fromEquirectangular(t).texture; t.dispose(); p.dispose(); }).catch(() => V.hatalar.push('hdri')));
+  isler.push(tl.loadAsync(mobil ? '/astronomer-observatory/models/hdri/gok_2k.jpg' : '/astronomer-observatory/models/hdri/gok_4k.jpg').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; V.gok = t; }).catch(() => V.hatalar.push('gok_4k')));
+  isler.push(new HDRLoader().loadAsync(mobil ? '/astronomer-observatory/models/hdri/ortam_512.hdr' : '/astronomer-observatory/models/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr').then((t) => { t.mapping = THREE.EquirectangularReflectionMapping; const p = new THREE.PMREMGenerator(renderer); V.ortam = p.fromEquirectangular(t).texture; t.dispose(); p.dispose(); }).catch(() => V.hatalar.push('hdri')));
   const gl = new GLTFLoader();
-  for (const id of MODELLER) isler.push(gl.loadAsync(`/astronomer-observatory/models/polyhaven/${id}/${id}.gltf`).then((g) => { V.model[id] = modelHazirla(g); }).catch(() => V.hatalar.push(id)));
+  for (const id of mobil ? MODELLER_MOBIL : MODELLER) isler.push(gl.loadAsync(`/astronomer-observatory/models/polyhaven/${id}/${id}.gltf`).then((g) => { V.model[id] = modelHazirla(g); }).catch(() => V.hatalar.push(id)));
   await Promise.all(isler);
   if (V.hatalar.length) console.warn('[kampüs] yüklenemeyen varlıklar (prosedürel yedek kullanılır):', V.hatalar.join(', '));
   return V;

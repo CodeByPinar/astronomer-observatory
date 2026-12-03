@@ -241,3 +241,36 @@ body.fp #solnav, body.fp #pencere-katmani, body.fp #pencere-dock, body.fp #bildi
   .ayar-satir input[type=range] { width: 100%; }
   #uyari { left: 50%; }
 }
+
+/* Telefon uyumu: çentikli ekranlarda güvenli alan ve dar ekranlarda taşmayan üst çubuk */
+@media (max-width: 759px) {
+  #ust.ust-menu-cubugu { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); }
+  #departman { top: calc(max(8px, env(safe-area-inset-top)) + var(--ust-h) + 6px); left: max(8px, env(safe-area-inset-left)); max-width: calc(100vw - 16px); }
+  .ust-sag { margin-left: auto; min-width: 0; }
+}
+@media (max-width: 430px) {
+  #ust.ust-menu-cubugu { gap: 4px; padding: 6px; }
+  .ust-durum { display: none; }
+  .ust-sag { gap: 3px; }
+  .cip { padding: 0 6px; }
+  #c-mesai { padding: 0 3px; }
+  .ikon-dugme { min-width: 30px; padding: 0 4px; }
+  .dil-sec { padding: 0 2px; }
+  .dil-sec button { min-width: 26px; }
+  .dil-sec span { display: none; }
+}
+/* Yatay tutulan telefon (kısa ekran): tek satır üst çubuk ve yalnızca simgeli gezinme */
+@media (max-height: 520px) and (min-width: 760px) {
+  :root, body.nav-dar { --nav-w: 54px; }
+  #ust .metrikler, .ust-durum span, .ara-dugme kbd, .tam-rozet, #c-mesai .etk { display: none !important; }
+  #ust.ust-menu-cubugu { flex-wrap: nowrap; gap: 8px; padding: 6px 10px; top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); }
+  .ust-durum { padding: 2px 8px; }
+  .ust-durum b { max-width: 150px; font-size: 12.5px; }
+  .ust-sag { margin-left: auto; gap: 5px; }
+  .ikon-dugme, .dil-sec, .cip { height: 32px; }
+  #solnav { top: calc(var(--ust-h) + 16px); left: max(10px, env(safe-area-inset-left)); bottom: 8px; padding: 4px; overflow-y: auto; scrollbar-width: none; }
+  #solnav button { height: 32px; padding: 0 9px; }
+  #solnav button span { opacity: 0; width: 0; overflow: hidden; }
+  .nav-daralt { display: none !important; }
+  #departman { top: calc(var(--ust-h) + 16px); left: calc(var(--nav-w) + max(10px, env(safe-area-inset-left)) + 10px); }
+}
