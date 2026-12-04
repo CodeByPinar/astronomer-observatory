@@ -27,6 +27,8 @@ export const bildirimMetni = (b) => metin(b.metin);
 
 let ses = null;
 function sesCal(seviye) {
+  // Ses sistemi başladıysa bildirim sesi onun üzerinden (Etkileşim seviyesi ve sessize alma ile) çalınır
+  if (globalThis.__ses?.hazir) { globalThis.__ses.arayuz(seviye === 'hata' ? 'hata' : 'bildirim', 0.5); return; }
   if (!TERCIH.ses) return;
   try {
     ses ??= new AudioContext();

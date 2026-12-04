@@ -266,13 +266,14 @@ body.mobil .fp-mobil { display: block; } body.mobil .fp-ipucu { display: none; }
   .etiket .k { font-size: 11px; max-width: 170px; }
 }
 </style>
-<script>window.AO_GENEL = {"taban":"/astronomer-observatory/","zaman":"2026-12-04T08:24:26.544Z","tarih":"4 Aralık 2026","tarihEn":"4 December 2026","gok":{"ayarlar":"gok/ayarlar.json","parlak-yildizlar":"gok/parlak-yildizlar.json","otegezegen?mod=tum":"gok/otegezegen-tum.json"}};</script>
+<script>window.AO_GENEL = {"taban":"/astronomer-observatory/","zaman":"2026-12-04T09:15:12.854Z","tarih":"4 Aralık 2026","tarihEn":"4 December 2026","gok":{"ayarlar":"gok/ayarlar.json","parlak-yildizlar":"gok/parlak-yildizlar.json","otegezegen?mod=tum":"gok/otegezegen-tum.json"}};</script>
 <script src="/astronomer-observatory/app/genel.js"></script>
 <script type="importmap">
 { "imports": { "three": "/astronomer-observatory/vendor/three/build/three.module.js", "three/addons/": "/astronomer-observatory/vendor/three/examples/jsm/" } }
 </script>
 <link rel="stylesheet" href="/astronomer-observatory/app/stil.css">
 <link rel="stylesheet" href="/astronomer-observatory/app/kabuk.css">
+<link rel="stylesheet" href="/astronomer-observatory/app/ajanlar.css">
 </head>
 <body>
 <div id="yukleme" role="status" aria-live="polite">
@@ -334,8 +335,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { varliklariYukle, kampusOlustur } from '/astronomer-observatory/app/kampus.js?v=5';
 import { studyoKur } from '/astronomer-observatory/app/studyo.js?v=3';
-import { rocketboxKarakter } from '/astronomer-observatory/app/karakter.js?v=1';
-import { OFIS, TELESKOP, teleskopAdim } from '/astronomer-observatory/app/ortak.js';
+import { rocketboxKarakter } from '/astronomer-observatory/app/karakter.js?v=6';
+import { OFIS, TELESKOP, teleskopAdim, yay } from '/astronomer-observatory/app/ortak.js';
+import { SES } from '/astronomer-observatory/app/ses.js';
 import { i18nBaslat, t, tv, dil, dilAyarla, dilDinle, uygula as i18nUygula, kisaZamanB, saatB, sayiB, eksikCeviriler } from '/astronomer-observatory/app/i18n.js';
 import { kabukKur, kabukGuncelle, bolumAc, panelYoneticisi, aramaKapat } from '/astronomer-observatory/app/kabuk.js';
 import { bildirimKur, bildirimGonder, GECMIS as BILDIRIM_GECMISI } from '/astronomer-observatory/app/bildirim.js';
@@ -364,7 +366,8 @@ const sonraki = () => new Promise((r) => requestAnimationFrame(() => r()));
 const zaman = (iso) => kisaZamanB(iso);
 // Dile göre adlar: odalar (tr/en alanları), kanatlar, ajan unvanları
 const odaAdi = (o) => (o ? (dil() === 'en' ? o.en : o.tr) : '');
-const ajanMetin = (a, alan) => (a?.id ? t(`ajan.${a.id}.${alan}`) : a?.[alan] ?? '');
+// Ajan metinleri ajan kaydından gelir (data/agents.json); İngilizce karşılıklar kaydın 'en' alanındadır.
+const ajanMetin = (a, alan) => (dil() === 'en' ? a?.en?.[alan] : null) ?? a?.[alan] ?? '';
 const teleskopAdi = (ad) => {
   const e = (k, d) => t(`teleskopAd.${k}`, d);
   if (/^Ana Teleskop/.test(ad)) return e('ana'); if (/tripod/i.test(ad)) return e('tripod');
@@ -479,32 +482,37 @@ function dikdortgenAlan(t) {
 const odaMerkezi = (o) => new THREE.Vector3(o.cx, o.y ?? 0, o.cz);
 
 // Koltuklar oda-yerel koordinatlarda; ry=0 → ajan -z'ye (dış cepheye) bakar, masa önündedir.
+// Koltuk sırası ajan kaydındaki (data/agents.json) "koltuk" numarasıyla eşleşir; yeni koltuklar listenin SONUNA eklenir.
+// Standart masa ayak izi: x ±0.9, z −1.15…+0.45 (sandalye +0.75'e kadar); sıra aralığı 2,6 m, yan yana aralık 1,85 m.
+const sira = (z, xs, ek = {}) => xs.map((x) => ({ x, z, monitor: 2, ...ek }));
+const DORTLU = [-2.775, -0.925, 0.925, 2.775];
 const KOLTUKLAR = {
-  yonetim: [{ x: 0, z: -1.8, tip: 'yonetici' }],
-  arastirma: [{ x: -2.6, z: -1.0, monitor: 2, teleskop: true }, { x: 2.6, z: -1.0, monitor: 2 }],
-  astrofizik: [{ x: -2.6, z: -0.4, monitor: 3 }, { x: 2.6, z: -0.4, monitor: 2 }],
-  spektroskopi: [{ x: 3.0, z: 2.0, monitor: 2 }],
-  radyo: [{ x: -2.65, z: -0.6, tip: 'konsol' }, { x: 2.65, z: -0.6, tip: 'konsol' }],
-  gezegen: [{ x: -4.6, z: -1.0, monitor: 2, teleskop: true }],
-  otegezegen: [{ x: -4.6, z: -1.0, monitor: 3 }, { x: -0.6, z: -1.0, monitor: 2 }],
-  kozmoloji: [{ x: -3.0, z: 0.6, monitor: 2 }, { x: 3.0, z: 0.6, monitor: 2 }],
+  yonetim: [{ x: 0, z: -1.8, tip: 'yonetici' }, { x: -4.4, z: -1.8, monitor: 2 }, { x: 4.4, z: -1.8, monitor: 2 }, { x: -2.5, z: -4.5, monitor: 2 }, { x: 2.5, z: -4.5, monitor: 2 }, { x: -1.0, z: 2.2, monitor: 2 }, { x: 0.9, z: 2.2, monitor: 2 }],
+  arastirma: [...sira(-1.0, DORTLU), ...sira(-3.6, DORTLU), ...sira(1.6, DORTLU)].map((k, i) => (i === 0 ? { ...k, teleskop: true } : k)),
+  astrofizik: [{ x: -2.775, z: -0.4, monitor: 3 }, { x: 2.775, z: -0.4, monitor: 2 }, ...sira(-0.4, [-0.925, 0.925]), ...sira(2.2, [-0.925, 0.925])],
+  spektroskopi: [...sira(2.4, [3.0, 1.15, 4.85]), ...sira(-0.2, [1.15, 3.0, 4.85]), { x: -3.4, z: -1.0, monitor: 2 }],
+  radyo: [...sira(-0.6, [-2.65, 2.65, 0], { tip: 'konsol' }), ...sira(-3.2, [-2.65, 0, 2.65], { tip: 'konsol' }), ...sira(2.0, [0, 2.65], { tip: 'konsol' })],
+  gezegen: [{ x: -4.6, z: -1.0, monitor: 2, teleskop: true }, ...sira(-1.0, [-6.45, -2.75, -0.9]), ...sira(-3.6, [-6.45, -4.6, -2.75, -0.9]), ...sira(1.6, [-4.6, -2.75])],
+  otegezegen: [{ x: -4.6, z: -1.0, monitor: 3 }, ...sira(-1.0, [-0.6, -2.6, 1.4]), ...sira(-3.6, [-4.6, -2.6, -0.6, 1.4])],
+  kozmoloji: sira(0.6, [-3.0, 3.0, -4.85, 4.85]),
   kubbe: [{ x: -6.0, z: 3.0, ry: -1.1, monitor: 2 }],
-  kontrol: [{ x: -2.7, z: -1.6, tip: 'konsol' }, { x: 2.7, z: -1.6, tip: 'konsol' }, { x: -2.7, z: 2.2, tip: 'konsol', y: 0.3 }, { x: 2.7, z: 2.2, tip: 'konsol', y: 0.3 }],
+  kontrol: [{ x: -2.7, z: -1.6, tip: 'konsol' }, { x: 2.7, z: -1.6, tip: 'konsol' }, { x: -2.7, z: 2.2, tip: 'konsol', y: 0.3 }, { x: 2.7, z: 2.2, tip: 'konsol', y: 0.3 }, { x: 0, z: -1.6, tip: 'konsol' }],
   uydu: [{ x: -2.7, z: -1.0, tip: 'konsol' }, { x: 2.7, z: -1.0, tip: 'konsol' }],
   astrofoto: [{ x: -3.6, z: -1.0, monitor: 3 }],
   planetaryum: [{ x: 8.4, z: -2.4, monitor: 2 }],
-  veri: [{ x: -3.2, z: -0.8, monitor: 3 }, { x: 3.2, z: -0.8, monitor: 2 }, { x: -3.2, z: 2.4, monitor: 2 }, { x: 3.2, z: 2.4, monitor: 2 }],
-  superbilgisayar: [{ x: 4.0, z: 3.6, tip: 'konsol' }],
-  arsiv: [{ x: 4.6, z: 3.4, monitor: 2 }],
-  kutuphane: [{ x: -4.4, z: 2.6, monitor: 2 }],
-  egitim: [{ x: 6.2, z: -3.6, ry: PI / 2, monitor: 2 }],
+  veri: [{ x: -3.2, z: -0.8, monitor: 3 }, { x: 3.2, z: -0.8, monitor: 2 }, { x: -3.2, z: 2.4, monitor: 2 }, { x: 3.2, z: 2.4, monitor: 2 }, ...sira(-0.8, [-1.3, 1.3]), ...sira(2.4, [-1.3, 1.3])],
+  superbilgisayar: [{ x: 4.0, z: 3.6, tip: 'konsol' }, { x: 1.3, z: 3.6, tip: 'konsol' }],
+  arsiv: sira(3.4, [4.6, 2.75, 0.9]),
+  kutuphane: sira(2.6, [-4.4, -2.55, -6.25, 4.6]),
+  atolye: [...sira(-1.6, [-6.4, -4.55, -2.7]), ...sira(1.2, [-6.4, -4.55, -2.7, -0.85, 1.0])],
+  egitim: [{ x: 6.2, z: -3.6, ry: PI / 2, monitor: 2 }, { x: 6.2, z: -1.7, ry: PI / 2, monitor: 2 }, { x: 6.2, z: 0.2, ry: PI / 2, monitor: 2 }],
 };
 const EKRAN_ICERIK = {
   yonetim: ['pano', 'belge'], arastirma: ['gokHaritasi', 'belge'], astrofizik: ['spektrum', 'isikEgrisi', 'kod'], spektroskopi: ['spektrum', 'kod'],
   radyo: ['selale', 'spektrum', 'telemetri'], gezegen: ['gezegen', 'yorunge'], otegezegen: ['isikEgrisi', 'histogram', 'kod'], kozmoloji: ['cmb', 'histogram'],
   kubbe: ['gokHaritasi', 'histogram'], kontrol: ['yorunge', 'telemetri', 'gokHaritasi'], uydu: ['harita', 'yorunge', 'telemetri'], astrofoto: ['galaksi', 'gokHaritasi', 'histogram'],
   planetaryum: ['gokHaritasi', 'pano'], veri: ['histogram', 'isikEgrisi', 'kod'], superbilgisayar: ['telemetri', 'kod', 'pano'], arsiv: ['belge', 'kod'],
-  kutuphane: ['belge', 'kod'], egitim: ['belge', 'pano'],
+  kutuphane: ['belge', 'kod'], egitim: ['belge', 'pano'], atolye: ['kod', 'telemetri', 'pano'],
 };
 
 // ============================================================
@@ -1698,7 +1706,7 @@ const DONAT = {
     kitaplik(sol(o, 1.0), 2.8, o.id, 'Araştırma kitaplığı 2');
     yaziTahtasi(sag(o, -1.2), 2.6);
     cerceveliBaski(sag(o, 2.9, 1.65), 1.3, 1.3, D.yildizHaritasi);
-    tripodTeleskop(Y(o, 0, -4.6), o.id, 'Tripod teleskop');
+    tripodTeleskop(Y(o, 4.8, 3.2), o.id, 'Tripod teleskop');
     koseBitkileri(o);
   },
   astrofizik(o) {
@@ -2427,6 +2435,49 @@ function ortamUygula(g) {
   for (const k of ortam.katmanlar) k.visible = g > 0.02;
   if (ortam.atriumIsik) ortam.atriumIsik.intensity = 60 * g;
 }
+// ---------- Ses: dinleyici ve yakın ajan bilgisi (app/ses.js bu işlevleri her karede sorar) ----------
+const _sesK = new THREE.Vector3(), SES_KUBBE = new THREE.Vector3(KUBBE.cx, KUBBE.h + 3, KUBBE.cz), SES_TELESKOP = new THREE.Vector3(KUBBE.cx, 3.5, KUBBE.cz);
+const sesIz = { az: null, alt: null, gozlem: false, masaustu: false };
+function sesDurumu() {
+  // Birinci şahısta dinleyici kameradır; mimari modda kamera odak noktasına yaklaştıkça iç mekân sesleri öne çıkar.
+  const fp = FP.aktif, k = fp ? kamera.position : kontroller.target;
+  const yakinlik = fp ? 1 : THREE.MathUtils.clamp(1 - (kamera.position.distanceTo(kontroller.target) - 14) / 45, 0, 1);
+  const odalar = []; let odaId = null, ic = false;
+  for (const o of Object.values(ODA)) {
+    if (o.dis || o.id === 'teras' || k.y > (o.id === 'atrium' ? HA : o.daire ? 12 : H) + 0.5) continue;
+    let u;
+    if (o.daire) u = Math.max(0, Math.hypot(k.x - o.cx, k.z - o.cz) - o.daire.r);
+    else { o._ters ??= o.R.clone().invert(); _sesK.set(k.x, 0, k.z).applyMatrix4(o._ters); u = Math.hypot(Math.max(0, Math.abs(_sesK.x) - o.w / 2), Math.max(0, Math.abs(_sesK.z) - o.d / 2)); }
+    if (u > 8) continue;
+    if (u === 0) { ic = true; if (!o.dolasim || !odaId) odaId = o.id; }
+    odalar.push({ id: o.id, uzak: u, dolasim: !!o.dolasim });
+  }
+  return { fp, konum: k, yakinlik, odaId, ic, gece: THREE.MathUtils.clamp(ortam.deger, 0, 1), odalar };
+}
+// En yakın çalışan ajanlar: klavye, fare ve sandalye sesleri bunların ses durumuna (karakter.ses) göre üretilir.
+function sesAjanlari() {
+  const l = [];
+  for (const i of istasyonlar) {
+    if (!i.ajan || !i.karakter?.kok.visible || i.lod < 0 || i.lod > 1) continue;
+    const u = kamera.position.distanceToSquared(i.kure.center); if (u > 324) continue;
+    l.push({ id: i.ajan.id, konum: i.sesKonum ??= i.dunya(new THREE.Vector3(0, 0.8, -0.5)), odaId: i.odaId, ses: i.karakter.ses, ince: i.ajan.ince, u });
+  }
+  return l.sort((a, b) => a.u - b.u).slice(0, 6);
+}
+function sesKare(dt) {
+  if (!SES.hazir) return;
+  SES.kare(dt);
+  // Kubbe ve teleskop: gerçek açısal hıza bağlı mekanik sesler
+  const adim = Math.max(dt, 1e-3), dAz = sesIz.az == null ? 0 : Math.abs(((TELESKOP.az - sesIz.az + 540) % 360) - 180) / adim, dAlt = sesIz.alt == null ? 0 : Math.abs(TELESKOP.alt - sesIz.alt) / adim;
+  sesIz.az = TELESKOP.az; sesIz.alt = TELESKOP.alt;
+  SES.surekli('kubbe', 'kubbe-donus', SES_KUBBE, THREE.MathUtils.clamp((dAz - 0.6) / 3, 0, 1) * 0.9, { ref: 9, oda: 'kubbe' });
+  SES.surekli('teleskop', 'teleskop-motor', SES_TELESKOP, THREE.MathUtils.clamp((dAz + dAlt - 0.6) / 3, 0, 1) * 0.5, { ref: 4, oda: 'kubbe' });
+  const g = gozlemAcik(), m = masaustuAcik();
+  if (g !== sesIz.gozlem) { sesIz.gozlem = g; SES.arayuz(g ? 'gozlem-basla' : 'gozlem-dur', 0.6); }
+  if (m !== sesIz.masaustu) { sesIz.masaustu = m; SES.arayuz(m ? 'ui-ac' : 'ui-kapat', 0.6); }
+}
+const sesZeminYumusak = () => { const id = konumBul(FP.ayak.x, FP.ayak.z, FP.ayak.y).id; return !id || ODA[id]?.zemin === 'hali' || !!ODA[id]?.dis; };
+
 function ortamGuncelle(dt) {
   if (ortam.deger < 0) { ortam.deger = ortam.hedef; ortamUygula(ortam.deger); return; }
   if (Math.abs(ortam.deger - ortam.hedef) < 0.001) return;
@@ -2710,10 +2761,20 @@ const DURUM = {
   bilinmiyor: { ad: 'Bağlantı yok', renk: 0xb7791f, css: '#b7791f' },
 };
 const istasyonlar = [], isaretlenebilir = [];
+// Karakter kuyruğu: 100 ajanın iskeletli modeli aynı karede klonlanıp arayüzü dondurmasın diye sırayla kurulur.
+let karakterKuyrugu = Promise.resolve();
+const sirayla = (is) => { const s = karakterKuyrugu.then(is); karakterKuyrugu = s.catch(() => {}).then(() => new Promise((r) => setTimeout(r, 0))); return s; };
+// Ayrıntı düzeyi (LOD): yakın karakterler her karede ve gölgeli; uzaktakiler seyrek güncellenir ve gölgesizdir;
+// görüş alanı dışındakiler hiç çizilmez; çok uzaktakiler (genel bakış) çizilir ama neredeyse hiç güncellenmez.
+const LOD = { yakin: 22, orta: 48, uzak: 95, kesik: new THREE.Frustum(), mat: new THREE.Matrix4(), kare: -1, no: 0, sayac: [0, 0, 0, 0, 0] };
+function lodHazirla() {
+  const kare = renderer.info.render.frame; if (LOD.kare === kare) return; LOD.kare = kare; LOD.no++; LOD.sayac = [0, 0, 0, 0, 0];
+  LOD.kesik.setFromProjectionMatrix(LOD.mat.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse));
+}
 
 class Istasyon {
   constructor(odaId, indeks, k) {
-    this.odaId = odaId; this.indeks = indeks; this.k = k;
+    this.odaId = odaId; this.indeks = indeks; this.k = k; this.sira = istasyonlar.length;
     this.ajan = null; this.karakter = null; this.mod = 'cevrimdisi'; this.kayit = null;
     this.grup = new THREE.Group();
     carp(ODA[odaId].R, mx(k.x, k.y ?? 0, k.z, 0, k.ry ?? 0)).decompose(this.grup.position, this.grup.quaternion, this.grup.scale);
@@ -2747,6 +2808,8 @@ class Istasyon {
     this.grup.add(this.hedef); isaretlenebilir.push(this.hedef);
     this.etiketKonum = new THREE.Vector3(0, 2.0, 0.05);
     this.kafaYerel = new THREE.Vector3(0, 1.42, 0.05);
+    this.kure = new THREE.Sphere(new THREE.Vector3(0, 0.9, -0.2).applyMatrix4(this.grup.matrixWorld), 1.6);
+    this.lod = -1; this.bekleyenDt = 0;
   }
   dunya(v) { return v.clone().applyMatrix4(this.grup.matrixWorld); }
   async ajanAta(ajan) {
@@ -2763,9 +2826,11 @@ class Istasyon {
     this.etiketEl.querySelector('b').textContent = ajan.ad;
     this.etiketEl.querySelector('em').textContent = ajanMetin(ajan, 'unvan');
     if (this.karakter) { this.grup.remove(this.karakter.kok); this.karakter = null; }
-    const kr = await karakterOlustur(ajan);
+    const kr = await sirayla(() => karakterOlustur(ajan));
     if (this.ajan?.id !== ajan.id) return;
-    this.karakter = kr; kr.kok.position.set(0, 0, 0.05); this.grup.add(kr.kok);
+    this.karakter = kr; kr.kok.position.set(0, 0, 0.05); this.grup.add(kr.kok); this.lod = -1;
+    // İlk poz: seyrek güncellenen uzak karakterler bağlama (T) pozunda kalmasın diye oturma animasyonu bir kez tam uygulanır.
+    const ilk = ['calisiyor', 'bosta', 'hata'].includes(this.mod) ? this.mod : 'bosta'; kr.guncelle(1, 0, ilk); kr.guncelle(1, 1, ilk);
     this.gorselUygula();
   }
   // Dil değişince etiket ve masa isimliği yeni dilde yazılır
@@ -2779,7 +2844,7 @@ class Istasyon {
     this.mod = mod; this.kayit = kayit;
     if (this.etiketEl) {
       for (const d of Object.keys(DURUM)) this.etiketEl.classList.toggle(`d-${d}`, d === mod);
-      this.etiketEl.querySelector('.s2').textContent = mod === 'calisiyor' ? kayit?.gorev || t('ortak.gorevGirilmemis') : mod === 'hata' ? t('durum.hataBildirildi') : '';
+      this.etiketEl.querySelector('.s2').textContent = mod === 'calisiyor' ? this.ajan?.gorev?.baslik || kayit?.gorev || t('ortak.gorevGirilmemis') : mod === 'hata' ? t('durum.hataBildirildi') : '';
     }
     this.gorselUygula();
   }
@@ -2797,7 +2862,18 @@ class Istasyon {
     this.haleMat.opacity = hale + this.vurgu * 0.12;
     if (this.lambaMat) this.lambaMat.emissiveIntensity = lamba;
     for (const e of this.ekranlar) { e.mat.emissiveIntensity += (ekran - e.mat.emissiveIntensity) * Math.min(1, dt * 3); if (mod === 'calisiyor' && e.doku === D.ekran.kod) e.doku.offset.y = (t * 0.03) % 1; }
-    if (this.karakter?.kok.visible) this.karakter.guncelle(dt, t, mod === 'bilinmiyor' ? 'bosta' : mod);
+    if (!this.karakter?.kok.visible) return;
+    lodHazirla();
+    const u2 = kamera.position.distanceToSquared(this.kure.center);
+    const lod = !LOD.kesik.intersectsSphere(this.kure) ? 3 : u2 < LOD.yakin * LOD.yakin ? 0 : u2 < LOD.orta * LOD.orta ? 1 : u2 < LOD.uzak * LOD.uzak ? 2 : 4;
+    LOD.sayac[lod]++;
+    if (lod !== this.lod) { this.lod = lod; this.karakter.lod?.(lod); }
+    if (lod === 3) { this.bekleyenDt = 0; return; }
+    // Orta, uzak ve çok uzak karakterler 2 / 6 / 30 karede bir güncellenir (istasyon sırasına göre kaydırılarak yük dağıtılır).
+    this.bekleyenDt += dt;
+    const adim = lod === 0 ? 1 : lod === 1 ? 2 : lod === 2 ? 6 : 30;
+    if ((LOD.no + this.sira) % adim) return;
+    this.karakter.guncelle(Math.min(this.bekleyenDt, 0.25), t, mod === 'bilinmiyor' ? 'bosta' : mod); this.bekleyenDt = 0;
   }
 }
 
@@ -2809,8 +2885,11 @@ const gpuAdi = () => { try { const g = renderer.getContext(), e = g.getExtension
 let anlik = null, baglanti = 'baglaniyor', secili = null, aktifOda = 'genel', aktifBolum = 'genel', panelModu = null;
 const odaEtiketleri = [], ajanIstasyon = new Map();
 
+// Görev motorunun ince durumu (a.ince) 3B sahnedeki üç kipe indirgenir; ayrıntı panelde gösterilir.
+const INCE_MOD = { calisiyor: 'calisiyor', dusunuyor: 'calisiyor', isbirligi: 'calisiyor', atandi: 'bosta', bekliyor: 'bosta', bosta: 'bosta', hata: 'hata', cevrimdisi: 'cevrimdisi' };
 function modBul(a, mesai) {
   if (baglanti === 'kopuk') return 'bilinmiyor';
+  if (a.ince) return INCE_MOD[a.ince] ?? 'bosta';
   const k = a.kayit; if (!k) return 'cevrimdisi';
   if (k.durum === 'çalışıyor') return 'calisiyor';
   if (k.durum === 'hata') return 'hata';
@@ -2842,15 +2921,18 @@ function veriUygula(veri) {
 }
 // Ajan durum değişimleri bildirim üretir (ilk yüklemede değil)
 let oncekiModlar = null;
+const oncekiSim = new Map();
 function ajanBildirimleri() {
   const simdi = new Map(tumAjanlar().filter((a) => a.id).map((a) => [a.id, a]));
   if (oncekiModlar && baglanti === 'bagli') for (const [id, a] of simdi) {
     const once = oncekiModlar.get(id); if (!once || once === a.mod) continue;
+    { const ist = ajanIstasyon.get(id), tur = a.mod === 'calisiyor' ? 'basla' : a.mod === 'hata' ? 'hata' : once === 'calisiyor' ? 'bitti' : once === 'cevrimdisi' ? 'ac' : a.mod === 'cevrimdisi' ? 'kapat' : null; if (ist && tur) SES.ajanOlayi(tur, ist.sesKonum ??= ist.dunya(new THREE.Vector3(0, 0.8, -0.5)), ist.odaId); }
+    if ((a.gorev?.yurutme ?? oncekiSim.get(id)) === 'simulasyon') continue; // simülasyon görevleri bildirim üretmez
     if (a.mod === 'calisiyor') bildirimGonder({ tur: 'ajanBasladi', baslik: { a: 'bildirim.m.ajanBasladi', d: { ad: a.ad } }, metin: a.kayit?.gorev || null });
     else if (a.mod === 'hata') bildirimGonder({ tur: 'ajanHata', baslik: { a: 'bildirim.m.ajanHata', d: { ad: a.ad } } });
     else if (once === 'calisiyor') { const son = a.kayit?.tamamlananlar?.at(-1); bildirimGonder({ tur: 'ajanBitti', baslik: { a: 'bildirim.m.ajanBitti', d: { ad: a.ad } }, metin: son?.gorev || null }); }
   }
-  if (baglanti === 'bagli') oncekiModlar = new Map([...simdi].map(([id, a]) => [id, a.mod]));
+  if (baglanti === 'bagli') { oncekiModlar = new Map([...simdi].map(([id, a]) => [id, a.mod])); for (const [id, a] of simdi) if (a.gorev) oncekiSim.set(id, a.gorev.yurutme); else if (a.mod !== 'calisiyor') oncekiSim.delete(id); }
 }
 
 function ustPanelGuncelle() { kabukGuncelle(); }
@@ -2873,6 +2955,7 @@ const Baglanti = {
     es.addEventListener('open', () => { this.deneme = 0; this.son = performance.now(); baglantiGoster('bagli'); });
     es.addEventListener('durum', (e) => { this.son = performance.now(); try { veriUygula(JSON.parse(e.data)); } catch (h) { console.error('[sse]', h); } });
     es.addEventListener('ping', () => { this.son = performance.now(); });
+    es.addEventListener('gorevler', (e) => { this.son = performance.now(); try { yay('gorevler', JSON.parse(e.data)); } catch {} });
     es.addEventListener('mesajlar', (e) => { this.son = performance.now(); if (panelModu !== 'ajan' || !aktifKonusma) return; try { const j = JSON.parse(e.data); aktifKonusma.sohbet.then((k) => k.ciz(j.mesajlar)); } catch {} });
     es.addEventListener('error', () => {
       if (this.es !== es) return;
@@ -2897,11 +2980,13 @@ function avatarHTML(a, mod) {
 }
 const durumAdi = (mod, kayit) => (mod === 'cevrimdisi' && kayit ? t('durum.mesaiDisi') : t(`durum.${mod}`));
 function paneliAc(mod, baslik) {
+  if (!$('#panel').classList.contains('acik')) SES.arayuz('pencere-ac', 0.5);
   panelModu = mod; $('#panel-baslik').textContent = baslik;
   document.body.classList.remove('bildirim-acik'); document.querySelector('#bildirim-cekmece')?.classList.remove('acik');
   const p = $('#panel'); p.classList.add('acik'); p.setAttribute('aria-hidden', 'false'); document.body.classList.add('panel-acik');
 }
 function paneliKapat() {
+  if ($('#panel').classList.contains('acik')) SES.arayuz('pencere-kapat', 0.5);
   panelTemizle();
   if (secili?.etiketEl) secili.etiketEl.classList.remove('secili');
   secili = null; panelModu = null;
@@ -2915,11 +3000,12 @@ function ajanPaneli(ist) {
   const tamam = [...(k?.tamamlananlar ?? [])].reverse().slice(0, 6);
   const gecmis = [...(k?.gecmis ?? [])].reverse().slice(0, 15);
   const mesai = !!anlik?.mesai?.aktif, bagli = baglanti === 'bagli';
-  const mevcut = mod === 'calisiyor' ? esc(k?.gorev || t('ortak.gorevGirilmemis')) : mod === 'bilinmiyor' ? t('ajan.durumBilinmiyor') : t('ajan.aktifGorevYok');
+  const mevcut = mod === 'calisiyor' ? esc(a.gorev?.baslik || k?.gorev || t('ortak.gorevGirilmemis')) : mod === 'bilinmiyor' ? t('ajan.durumBilinmiyor') : t('ajan.aktifGorevYok');
   $('#panel-icerik').innerHTML = `
     <div class="profil">${avatarHTML(a, mod)}<div><h2>${esc(a.ad)}</h2><div class="unvan">${esc(ajanMetin(a, 'unvan'))}</div><span class="rozet" style="--renk:${DURUM[mod].css}">${durumAdi(mod, k)}</span></div></div>
     <div class="bolum"><h3>${t('ajan.uzmanlik')}</h3><p>${esc(ajanMetin(a, 'uzmanlik'))}</p><small>${esc(ajanMetin(a, 'gorevTanimi'))}</small></div>
-    <div class="bolum"><h3>${t('ajan.mevcutGorev')}</h3><p>${mevcut}</p><small>${k ? t('ajan.sonGuncelleme', { z: zaman(k.guncelleme) }) : t('ajan.kayitYok')}</small></div>
+    <div class="bolum"><div class="kv"><span>${t('ay.panel.ince')}</span><b>${esc(t(`ay.d.${baglanti === 'kopuk' ? 'bilinmiyor' : a.ince ?? mod}`))}</b></div><div class="kv"><span>${t('ay.panel.departman')}</span><b>${esc(((d) => (d ? (dil() === 'en' ? d.en : d.ad) : '—'))((anlik?.departmanlar ?? []).find((d) => d.id === a.departman)))}</b></div><div class="kv"><span>${t('ay.panel.yonetici')}</span><b>${esc((anlik?.ajanlar ?? []).find((x) => x.id === a.yonetici)?.ad ?? '—')}</b></div><div class="dugmeler" style="margin-top:8px"><button id="p-profil" type="button">${t('ay.panel.profilAc')}</button></div></div>
+    <div class="bolum"><h3>${t('ajan.mevcutGorev')}</h3><p>${mevcut}${a.gorev?.yurutme === 'simulasyon' ? ` <span class="ay-sim">${t('ay.sim')}</span>` : ''}</p>${a.gorev ? `<small>${t('ay.panel.ilerleme', { n: a.gorev.ilerleme })}</small><br>` : ''}<small>${k ? t('ajan.sonGuncelleme', { z: zaman(k.guncelleme) }) : t('ajan.kayitYok')}</small></div>
     <div class="bolum"><h3>${t('ajan.gorevAtama')}</h3>
       <textarea id="p-gorev" maxlength="500" placeholder="${t('ajan.gorevYerTutucu')}"></textarea>
       <div class="dugmeler"><button class="birincil" id="p-baslat" type="button" ${!bagli || !mesai ? 'disabled' : ''}>${t('ajan.gorevBaslat')}</button><button id="p-durdur" type="button" ${!bagli || mod !== 'calisiyor' ? 'disabled' : ''}>${t('gorev.durdur')}</button></div>
@@ -2934,6 +3020,7 @@ function ajanPaneli(ist) {
   ta.addEventListener('input', () => { taslak.id = a.id; taslak.metin = ta.value; });
   $('#p-baslat').onclick = async () => { const j = await api('/api/ajan', { islem: 'baslat', ajan: a.id, gorev: ta.value.trim() }); if (j.ok) taslak.metin = ''; };
   $('#p-durdur').onclick = () => api('/api/ajan', { islem: 'durdur', ajan: a.id });
+  $('#p-profil').onclick = () => OFIS.ajanProfil?.(a.id);
 }
 function ajanSec(id) {
   const ist = ajanIstasyon.get(id); if (!ist?.ajan) return;
@@ -2976,7 +3063,7 @@ function ajanSatiri(a) {
 // ---------- Kamera ----------
 let gecis = null;
 const kolay = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
-function kameraGit(p, h, sure = 1.3) { gecis = { p0: kamera.position.clone(), h0: kontroller.target.clone(), p1: p, h1: h, s: 0, sure }; }
+function kameraGit(p, h, sure = 1.3) { SES.arayuz('kamera-gecis', 0.4); gecis = { p0: kamera.position.clone(), h0: kontroller.target.clone(), p1: p, h1: h, s: 0, sure }; }
 function sigdir(gen, der) { const v = THREE.MathUtils.degToRad(kamera.fov), hf = 2 * Math.atan(Math.tan(v / 2) * kamera.aspect); return Math.max(gen / 2 / Math.tan(hf / 2), der / 2 / Math.tan(v / 2)); }
 function genelBakis(anind = false, bina = false) {
   const dikey = kamera.aspect < 0.9;
@@ -3168,6 +3255,7 @@ function kapiYerlestir(k) { for (const y of k.gruplar) carp(k.F, mx(THREE.MathUt
 function kapilariGuncelle(dt) {
   for (const k of Carpisma.kapilar) {
     if (k.tur === 'dis') k.hedef = FP.aktif && Math.hypot(FP.ayak.x - k.merkez[0], FP.ayak.z - k.merkez[1]) < 3.4 ? 1 : 0;
+    if (k._sesHedef !== k.hedef) { if (k._sesHedef !== undefined && k.merkez) SES.cal(k.hedef ? 'kapi-ac' : 'kapi-kapat', { konum: new THREE.Vector3(k.merkez[0], 1.2, k.merkez[1]), seviye: 0.7, ref: 3.5, aralik: 0.25, anahtar: `kapi-${k.merkez}` }); k._sesHedef = k.hedef; }
     if (Math.abs(k.acik - k.hedef) < 0.001) continue;
     k.acik += Math.sign(k.hedef - k.acik) * Math.min(Math.abs(k.hedef - k.acik), dt * 1.8);
     kapiYerlestir(k);
@@ -3461,14 +3549,14 @@ function fpFizik(dt) {
   FP.vy -= 9.81 * 1.6 * dt;
   let y = FP.ayak.y + FP.vy * dt;
   const zemin = Carpisma.zeminY(FP.ayak.x, FP.ayak.z, Math.max(FP.ayak.y, y));
-  if (y <= zemin) { if (!FP.yerde && FP.vy < -3) FP.inis = Math.min(0.12, -FP.vy * 0.012); y = zemin; FP.vy = 0; FP.yerde = true; }
+  if (y <= zemin) { if (!FP.yerde && FP.vy < -3) { FP.inis = Math.min(0.12, -FP.vy * 0.012); SES.inis(); } y = zemin; FP.vy = 0; FP.yerde = true; }
   else if (FP.yerde && y - zemin < 0.2 && FP.vy <= 0) { y = zemin; FP.vy = 0; }
   else FP.yerde = false;
   FP.ayak.y = y;
 }
 function kameraFP(dt) {
   const h = Math.hypot(FP.hiz.x, FP.hiz.z), kos = h > 2.6;
-  if (FP.yerde && h > 0.15) FP.faz += dt * (kos ? 11 : 7.4) * Math.min(1, h / 1.6);
+  if (FP.yerde && h > 0.15) { FP.faz += dt * (kos ? 11 : 7.4) * Math.min(1, h / 1.6); const an = Math.floor(FP.faz / PI); if (an !== FP.adimNo) { FP.adimNo = an; SES.adim(sesZeminYumusak()); } }
   const g = FP.yerde ? Math.min(1, h / 1.85) * (kos ? 0.05 : 0.028) : 0;
   FP.genlik += (g - FP.genlik) * Math.min(1, dt * 6);
   FP.inis *= Math.exp(-dt * 7);
@@ -3599,6 +3687,7 @@ function ekranPaneli(et) {
 // --- Mod geçişleri ---
 function fpBaslat() {
   if (FP.aktif) return;
+  SES.arayuz('fp-gir', 0.6);
   Carpisma.hazirla(); tavanlariHazirla(); nesneKutulariniKur(); etkilesimListesi();
   FP.mimari = { p: kamera.position.clone(), h: kontroller.target.clone(), fov: kamera.fov };
   const o = ODA[aktifOda];
@@ -3621,6 +3710,7 @@ function fpBaslat() {
 }
 function fpBitir() {
   if (!FP.aktif) return;
+  SES.arayuz('fp-cik', 0.6);
   FP.aktif = false; FP.tuslar = {}; FP.joy.x = FP.joy.y = 0;
   serbestBirak(); paneliKapat();
   document.body.classList.remove('fp'); $('#fp-hud').hidden = true; $('#fp-duraklat').hidden = true;
@@ -3964,10 +4054,13 @@ async function baslat() {
     kapilar: (acik) => { for (const k of Carpisma.kapilar) { if (acik) { k._studyo = k.hedef; k.acik = 1; } else { if (k._studyo !== undefined) k.hedef = k.tur === 'dis' ? 0 : k._studyo; k.acik = k.hedef; } kapiYerlestir(k); } },
   });
   const saat = new THREE.Timer();
+  SES.kur({ kamera, sahne, durum: sesDurumu, ajanlar: sesAjanlari });
+  OFIS.sesCal = (ad, seviye) => SES.arayuz(ad, seviye);
   renderer.setAnimationLoop(() => {
     saat.update();
     const ham = saat.getDelta(), dt = Math.min(ham, 0.1), t = saat.getElapsed();
-    if (STUDYO.kare(ham)) return;
+    if (STUDYO.kare(ham)) { SES.film(true); return; }
+    SES.film(false);
     if (FP.aktif) fpGuncelle(Math.min(ham, 0.05));
     else {
       if (gecis) { gecis.s = Math.min(1, gecis.s + Math.min(ham, 0.5) / gecis.sure); const e = kolay(gecis.s); kamera.position.lerpVectors(gecis.p0, gecis.p1, e); kontroller.target.lerpVectors(gecis.h0, gecis.h1, e); if (gecis.s >= 1) gecis = null; }
@@ -3982,6 +4075,7 @@ async function baslat() {
     kubbeGuncelle(dt);
     kapilariGuncelle(Math.min(ham, 0.1));
     ortamGuncelle(Math.min(ham, 0.5));
+    sesKare(Math.min(ham, 0.1));
     if (ustKatmanAcik()) { if (gozlemAcik() && t - kubbeKamT > 0.066) { kubbeKamT = t; kubbeKamerasiCiz(); } }
     else { if (aoEtkin) composer.render(dt); else renderer.render(sahne, kamera); etiketRenderer.render(sahne, kamera); }
     if (t - sonC > 0.12) { etiketCakismalari(); sonC = t; }
@@ -4005,6 +4099,9 @@ async function baslat() {
     fp: fpTest,
     dil: { ayarla: (d) => dilAyarla(d), aktif: () => dil(), eksik: () => eksikCeviriler(), t: (k) => t(k) },
     kabuk: { bolumAc: (id) => { bolumAc(id); return panelYoneticisi().liste(); }, liste: () => panelYoneticisi().liste(), durum: (id) => panelYoneticisi().durum(id), yonetici: () => panelYoneticisi(), masaustu: () => masaustuYoneticisi(), bildirimSayisi: () => BILDIRIM_GECMISI.length, tamEkran: () => ({ aktif: tamEkranda(), mod: TAM.mod }) },
+    istasyon: (id) => ajanIstasyon.get(id),
+    ses: SES, sesDurumu: () => sesDurumu(),
+    lod: () => ({ sayac: [...LOD.sayac], karakter: istasyonlar.filter((i) => i.karakter).length, gorunur: istasyonlar.filter((i) => i.karakter?.kok.visible).length, istasyon: istasyonlar.length, cizim: renderer.info.render.calls, ucgen: renderer.info.render.triangles }),
     karakterBilgi: (id) => { const i = ajanIstasyon.get(id); if (!i?.karakter) return null; const b = new THREE.Box3().setFromObject(i.karakter.kok); return { gorunur: i.karakter.kok.visible, min: b.min.toArray().map((v) => +v.toFixed(2)), max: b.max.toArray().map((v) => +v.toFixed(2)) }; },
   };
   Yukleme.adim('yukleme.hazir', 1); setTimeout(() => Yukleme.bitir(), 250);

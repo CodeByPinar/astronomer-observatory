@@ -2,7 +2,11 @@
 // Kullanıcının yüklediği ses dosyaları + tamamen sentezlenen (telifsiz) atmosfer ve geçiş efektleri.
 // Aynı grafik hem canlı önizlemede (AudioContext) hem de dışa aktarmada (OfflineAudioContext) kurulur.
 
+import { TERCIH } from './tercihler.js';
+
 const HIZ = 48000;
+// Canlı önizleme seviyesi: Ayarlar → Ses bölümündeki ana ve sinematik seviyeler (dışa aktarılan filmi etkilemez)
+const onizlemeSeviyesi = () => { const a = { ana: 0.8, sinematik: 0.8, sessiz: false, ...(TERCIH.sesAyar ?? {}) }; return a.sessiz ? 0 : Math.min(1.25, (a.ana / 0.8) * (a.sinematik / 0.8)); };
 let kimlik = 1;
 
 function gurultu(ac, sn = 2) {
@@ -89,7 +93,8 @@ export class SesMotoru {
   async cal(zaman, ayar, t0) {
     this.durdur();
     const ac = this.baglam(); if (ac.state === 'suspended') { try { await ac.resume(); } catch { /* kullanıcı etkileşimi gerekebilir */ } }
-    this.calan = this.kur(ac, ac.destination, zaman, ayar, t0, ac.currentTime + 0.05);
+    const cikis = ac.createGain(); cikis.gain.value = onizlemeSeviyesi(); cikis.connect(ac.destination);
+    this.calan = this.kur(ac, cikis, zaman, ayar, t0, ac.currentTime + 0.05);
   }
   durdur() {
     if (!this.calan) return;

@@ -19,6 +19,11 @@
     if (yol === 'state') return dosya('state.json');
     if (yol === 'arastirma') return dosya('arastirma.json');
     if (yol === 'mesaj') return Promise.resolve(yanit({ ok: true, mesajlar: [] }));
+    // Görev veritabanı genel sürümde yayınlanmaz: görev, iletişim ve rapor listeleri boş döner, özet anlık görüntüden hesaplanır
+    if (yol === 'gorevler') return Promise.resolve(yanit({ ok: true, gorevler: [], isAkislari: [] }));
+    if (yol === 'iletisim') return Promise.resolve(yanit({ ok: true, mesajlar: [] }));
+    if (yol === 'kayit') return dosya('state.json').then((r) => r.json()).then((d) => yanit({ ok: true, departmanlar: d.departmanlar ?? [], ajanlar: d.ajanlar ?? [], uyarilar: [], isAkislari: [] }));
+    if (yol === 'profil') return dosya('state.json').then((r) => r.json()).then((d) => { const a = (d.ajanlar ?? []).find((x) => x.id === url.searchParams.get('ajan')); return a ? yanit({ ok: true, ajan: a, zincir: [], altlar: [], performans: a.sayac ?? {}, gorevler: [], mesajlar: [], raporlar: [] }) : yanit({ ok: false, mesaj: L('Bulunamadı.', 'Not found.') }, 404); });
     if (yol === 'sistem') return Promise.resolve(yanit({ ok: true, calismaSuresi: Math.round((performance.now() - bas) / 1000), bellek: { rss: 0, yigin: 0, yiginToplam: 0 }, sseIstemci: 0, onbellek: Object.keys(A.gok).length, cagrilar: [], node: '—', platform: L('statik yayın', 'static site'), zaman: new Date().toISOString() }));
     if (yol.startsWith('gok/')) {
       const anahtar = yol.slice(4) + url.search, kayit = A.gok[anahtar] ?? A.gok[yol.slice(4)];

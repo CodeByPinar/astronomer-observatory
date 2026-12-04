@@ -9,6 +9,8 @@ import { esc, api, OFIS, DEFTER, defterYukle, TELESKOP, teleskopParket, sistem, 
 import { KITAPLAR, adsBaglantisi } from './katalog.js';
 import * as G from './gokbilim.js';
 import { yerelAlan } from './i18n.js';
+import { ajanlarBolumu, ajanProfil } from './ajanlar.js';
+import { sesAyar, sesAyarYaz, sesAyarSifirla, DEPARTMAN_SESLERI } from './ses.js';
 
 const SVG = (yol, b = 18) => `<svg viewBox="0 0 24 24" width="${b}" height="${b}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${yol}</svg>`;
 export const IKONLAR = {
@@ -33,12 +35,12 @@ export const IKONLAR = {
   teleskop: '<path d="M4 15 15 6l3 3.5L7 18.5z"/><path d="M10 17.5 8 21M12 15.8 15 21"/><circle cx="19" cy="4.5" r="1.2"/>',
 };
 const BOLUM_SIRASI = ['genel', 'ajanlar', 'arastirma', 'gozlemevi', 'gorev', 'veri', 'kutuphane', 'raporlar', 'sistem', 'ayarlar'];
-const BOYUT = { genel: [880, 600], ajanlar: [560, 620], arastirma: [700, 580], gozlemevi: [760, 600], gorev: [880, 620], veri: [640, 520], kutuphane: [760, 600], raporlar: [700, 600], sistem: [760, 560], ayarlar: [640, 640] };
+const BOYUT = { genel: [880, 600], ajanlar: [1040, 700], arastirma: [700, 580], gozlemevi: [760, 600], gorev: [880, 620], veri: [640, 520], kutuphane: [760, 600], raporlar: [700, 600], sistem: [760, 560], ayarlar: [640, 640] };
 
 const $ = (s, k = document) => k.querySelector(s);
 const durumRenk = { calisiyor: '#1f9d5a', bosta: '#2f6fd6', hata: '#d23f3f', cevrimdisi: '#8a92a0', bilinmiyor: '#b7791f' };
 const durumAdi = (mod, kayit) => (mod === 'cevrimdisi' && kayit ? t('durum.mesaiDisi') : t(`durum.${mod}`));
-const ajanAlan = (a, alan) => (a?.id ? t(`ajan.${a.id}.${alan}`) : a?.[alan] ?? '');
+const ajanAlan = (a, alan) => (dil() === 'en' ? a?.en?.[alan] : null) ?? a?.[alan] ?? '';
 const ajanUnvan = (a) => (a.id ? ajanAlan(a, 'unvan') : t('ajan.kadroDisi'));
 const satir = (a, b) => `<div class="kv"><span>${a}</span><b>${b}</b></div>`;
 const bos = (m) => `<p class="bos">${esc(m)}</p>`;
@@ -162,6 +164,8 @@ export function bolumAc(id) {
   return yonetici.ac({ id: `bolum-${id}`, baslik: `bolum.${id}`, ikon: IKONLAR[id], boyut: BOYUT[id] ?? [700, 560], icerik: (g) => BOLUMLER[id](g) });
 }
 export const panelYoneticisi = () => yonetici;
+// Ajan profilini yönetim ekranında açar (3B sahnedeki sağ panelden ve aramadan çağrılır).
+OFIS.ajanProfil = (id) => { bolumAc('ajanlar'); ajanProfil(id); };
 
 function ajanSatiri(a) {
   return `<button type="button" class="satir"${a.id ? ` data-ajan="${esc(a.id)}"` : ' disabled'} style="--renk:${durumRenk[a.mod]}"><i class="nokta"></i><div class="metin"><div class="ad">${esc(a.ad)}</div><div class="alt">${esc(ajanUnvan(a))}${a.oda ? ` · ${esc(OFIS.odaAdi?.(a.oda) ?? '')}` : ''}</div>${a.mod === 'calisiyor' && a.kayit?.gorev ? `<div class="gorev">${esc(a.kayit.gorev)}</div>` : ''}</div><span class="rozet" style="--renk:${durumRenk[a.mod]}">${esc(durumAdi(a.mod, a.kayit))}</span></button>`;
@@ -196,14 +200,7 @@ const BOLUMLER = {
       ${kart(t('genel.hizliErisim'), `<div class="hizli">${[['fp', IKONLAR.yuru, 'genel.fpGezinti'], ['gozlem', IKONLAR.teleskop, 'genel.gozlemModu'], ['bilgisayar', IKONLAR.bilgisayar, 'genel.bilgisayar'], ['sahne', IKONLAR.tamEkran, 'genel.sahneTamEkran']].map(([e, i, a]) => `<button type="button" data-eylem="${e}">${SVG(i)}<span>${t(a)}</span></button>`).join('')}</div>`)}
       </div>`;
   }, { aralik: 15000, ilk: () => { g.addEventListener('click', hizliEylem); ajanTiklama(g); defterYukle().then(() => { if (g.isConnected) BOLUMLER_GUNCELLE(g); }); } }),
-  ajanlar: (g) => bolumSablonu(g, (g) => {
-    const tum = OFIS.durum?.().ajanlar ?? [], sira = { calisiyor: 0, hata: 1, bosta: 2, bilinmiyor: 3, cevrimdisi: 4 };
-    const f = g.querySelector('#aj-f')?.value ?? '';
-    const l = [...tum].filter((a) => `${a.ad} ${ajanUnvan(a)}`.toLocaleLowerCase(dil()).includes(f.toLocaleLowerCase(dil()))).sort((a, b) => sira[a.mod] - sira[b.mod] || siralaB(a.ad, b.ad));
-    const odak = document.activeElement?.id === 'aj-f';
-    g.innerHTML = `<div class="pk-arac"><input type="search" id="aj-f" value="${esc(f)}" placeholder="${t('ajanlar.filtre')}"><span>${t('ajanlar.sayi', { n: l.length })}</span></div><div class="pk-liste">${l.map(ajanSatiri).join('') || bos(t('ortak.veriBekleniyor'))}</div><small class="pk-not">${t('ajanlar.ipucu')}</small>`;
-    const i = g.querySelector('#aj-f'); i.oninput = () => BOLUMLER_GUNCELLE(g); if (odak) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
-  }, { ilk: () => ajanTiklama(g) }),
+  ajanlar: (g) => ajanlarBolumu(g),
   arastirma: (g) => bolumSablonu(g, (g) => {
     const tum = OFIS.durum?.().ajanlar ?? [], aktif = DEFTER.gorevler.filter((x) => x.durum === 'aktif');
     g.innerHTML = `${kart(t('arastirma.ajanCalismalari'), tum.filter((a) => a.mod === 'calisiyor').map(ajanSatiri).join('') || bos(t('arastirma.devamYok')))}
@@ -313,6 +310,7 @@ function ayarlarCiz(g) {
       ${onay('bildirim.acilir', TERCIH.bildirim.acilir, t('ayarlar.acilir'), t('ayarlar.acilirAc'))}
       ${['ajanBasladi', 'ajanBitti', 'ajanHata', 'rapor', 'gozlem', 'baglanti'].map((k) => onay(`bildirim.${k}`, TERCIH.bildirim[k], t(`ayarlar.bildirim.${k}`))).join('')}
       ${onay('ses', TERCIH.ses, t('ayarlar.ses'), t('ayarlar.sesAc'))}</section>
+    ${sesAyarHTML()}
     <section class="pk"><h3>${t('ayarlar.kontroller')}</h3>
       ${kaydir('kameraHassasiyet', TERCIH.kameraHassasiyet, t('ayarlar.kamera'), 0.3, 2, 0.1, (v) => `${sayiB(v, 1)}×`)}
       ${kaydir('fareHassasiyet', TERCIH.fareHassasiyet, t('ayarlar.fare'), 0.3, 2, 0.1, (v) => `${sayiB(v, 1)}×`)}</section>
@@ -321,6 +319,19 @@ function ayarlarCiz(g) {
       ${[['gece', 'ayarlar.gece'], ['ao', 'ayarlar.ao'], ['golge', 'ayarlar.golge'], ['ajanEtiket', 'ayarlar.ajanEtiket'], ['odaEtiket', 'ayarlar.odaEtiket']].map(([k, a]) => onay(`sahne.${k}`, s[k], t(a), t(`${a}Ac`))).join('')}</section>
     <section class="pk"><h3>${t('ayarlar.pencereler')}</h3><p>${t('ayarlar.yerlesimAc')}</p><div class="dugmeler"><button type="button" data-eylem="yerlesim-sifirla">${t('ayarlar.yerlesimSifirla')}</button><button type="button" data-eylem="kamera-sifirla">${t('ayarlar.kameraSifirla')}</button></div></section>
     <section class="pk"><h3>${t('ayarlar.kisayollar')}</h3><table class="tablo kucuk kisayol"><tbody>${[['F11', 'kisayol.tamEkran'], ['Esc', 'kisayol.esc'], ['Ctrl + K', 'kisayol.ara'], ['Ctrl + Shift + A', 'kisayol.ajanlar'], ['Ctrl + Shift + D', 'kisayol.genel'], ['Ctrl + Shift + O', 'kisayol.gozlemevi'], ['Alt + Enter', 'kisayol.buyut'], ['W A S D · Shift · Space · E', 'kisayol.fp']].map(([k, a]) => `<tr><td><kbd>${k}</kbd></td><td>${t(a)}</td></tr>`).join('')}</tbody></table></section>`;
+}
+// Ses ayarları: seviyeler, konumsal ses, sessize alma, departman sesleri ve varsayılana dönüş (app/ses.js)
+function sesAyarHTML() {
+  const a = sesAyar(), d = globalThis.__ses?.durum?.() ?? {};
+  const kaydir = (ad) => `<label class="ayar-satir"><span><b>${t(`ses.${ad}`)}</b><small data-ses-goster="${ad}">%${Math.round(a[ad] * 100)}</small></span><input type="range" data-ses="${ad}" min="0" max="100" step="1" value="${Math.round(a[ad] * 100)}"></label>`;
+  const onay = (ad, deger, etiket, ac = '') => `<label class="ayar-satir"><span><b>${etiket}</b>${ac ? `<small>${ac}</small>` : ''}</span><input type="checkbox" class="anahtar" data-ses="${ad}" ${deger ? 'checked' : ''}></label>`;
+  const durum = !d.hazir ? t('ses.bekliyor') : t('ses.yuklendi', { n: d.yuklenen, m: d.toplam }) + (d.eksik?.length ? ` · ${t('ses.eksik', { n: d.eksik.length })}` : '');
+  return `<section class="pk" id="ses-ayar"><h3>${t('ses.baslik')}</h3><small class="pk-not" style="display:block;margin-bottom:6px">${esc(durum)}</small>
+      ${onay('sessiz', a.sessiz, t('ses.sessiz'))}
+      ${['ana', 'ortam', 'cevre', 'ajan', 'etkilesim', 'muzik', 'sinematik', 'gece'].map(kaydir).join('')}
+      ${onay('uzamsal', a.uzamsal, t('ses.uzamsal'), t('ses.uzamsalAc'))}
+      <h4>${t('ses.departmanlar')}</h4>${DEPARTMAN_SESLERI.map((k) => onay(`departman.${k}`, a.departman[k] !== false, t(`ses.dep.${k}`))).join('')}
+      <div class="dugmeler" style="margin-top:10px"><button type="button" data-eylem="ses-sifirla">${t('ses.sifirla')}</button></div><small class="pk-not" style="display:block;margin-top:8px">${t('ses.not')}</small></section>`;
 }
 function ayarOlaylari(g) {
   g.addEventListener('click', (e) => {
@@ -334,13 +345,17 @@ function ayarOlaylari(g) {
     const b = e.target.closest('[data-eylem]'); if (!b) return;
     if (b.dataset.eylem === 'yerlesim-sifirla') { yonetici.yerlesimSifirla(); OFIS.masaustuYerlesimSifirla?.(); bildirimGonder({ baslik: { a: 'ayarlar.yerlesimSifirlandi' }, kalici: false }); }
     if (b.dataset.eylem === 'kamera-sifirla') OFIS.genelBakis?.();
+    if (b.dataset.eylem === 'ses-sifirla') { sesAyarSifirla(); ayarlarCiz(g); }
   });
   g.addEventListener('input', (e) => {
+    const ss = e.target.closest('input[type=range][data-ses]');
+    if (ss) { sesAyarYaz(ss.dataset.ses, Number(ss.value) / 100); const gs = g.querySelector(`[data-ses-goster="${ss.dataset.ses}"]`); if (gs) gs.textContent = `%${ss.value}`; return; }
     const i = e.target.closest('input[type=range][data-tercih]'); if (!i) return;
     const v = Number(i.value); tercihYaz(i.dataset.tercih, v);
     const gs = g.querySelector(`[data-goster="${i.dataset.tercih}"]`); if (gs) gs.textContent = i.dataset.tercih === 'olcek' ? `%${Math.round(v * 100)}` : `${sayiB(v, 1)}×`;
   });
   g.addEventListener('change', (e) => {
+    const sc = e.target.closest('input[type=checkbox][data-ses]'); if (sc) { sesAyarYaz(sc.dataset.ses, sc.checked); return; }
     const i = e.target.closest('input[type=checkbox][data-tercih]'); if (!i) return;
     const ad = i.dataset.tercih;
     if (ad.startsWith('sahne.')) OFIS.sahneAyar?.yaz(ad.slice(6), i.checked); else tercihYaz(ad, i.checked);

@@ -6,6 +6,7 @@
 // eski prosedürel karaktere döner.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as iskeletKlonla } from 'three/addons/utils/SkeletonUtils.js';
 
 const KOK = '/astronomer-observatory/models/karakter/';
 // Ajan → avatar eşlemesi (role ve mevcut görünüm tanımına göre). c: animasyon kümesi (m/f)
@@ -23,14 +24,38 @@ export const AVATARLAR = {
   deneb: { model: 'Business_Male_06', c: 'm', sac: false },       // Gözlem Koşulları (görev kontrol): beyaz gömlek
   andromeda: { model: 'Female_Adult_07', c: 'f' },    // Astrofotoğrafçı: ceket ve kot
 };
+// Kadro büyüdükçe ajanlar avatarı adıyla seçer (kayıttaki 'avatar' alanı); her model için animasyon kümesi ve saç dokusu bilgisi:
+const MODELLER = { Business_Male_02: { c: 'm' }, Female_Adult_15: { c: 'f' }, Business_Female_01: { c: 'f' }, Medical_Male_01: { c: 'm' }, Business_Female_02: { c: 'f' }, Female_Adult_14: { c: 'f' }, Male_Adult_05: { c: 'm' }, Male_Adult_08: { c: 'm' }, Business_Male_05: { c: 'm', sac: false }, Business_Female_04: { c: 'f' }, Business_Male_06: { c: 'm', sac: false }, Female_Adult_07: { c: 'f' } };
 // Oturma yerleşimi: avatarın leğen kemiği sandalyeye göre (metre)
 const OTURMA = { y: -0.03, z: -0.06 };
 const TABAN = 'sit_table_idle_neutral_01', RAHAT = 'sit_table_idle_relaxed_01';
 const TEK = { bosta: ['sit_table_idle_look_around', 'sit_table_idle_touch_face', 'sit_table_idle_scratch_head', 'sit_table_idle_yawn', 'sit_table_idle_stretch_arms', 'sit_table_gestic_thoughtful'], calisiyor: ['sit_table_gestic_thoughtful', 'sit_table_idle_look_around', 'sit_table_idle_touch_face'], hata: ['sit_table_gestic_shrug_01', 'sit_table_idle_scratch_head'] };
 
 const yukleyici = new GLTFLoader(), dokuYukleyici = new THREE.TextureLoader(), onbellek = new Map();
-const glb = (ad) => { if (!onbellek.has(ad)) onbellek.set(ad, yukleyici.loadAsync(`${KOK}${ad}.glb`)); return onbellek.get(ad); };
-const doku = async (avatar, dosya, srgb) => { try { const t = await dokuYukleyici.loadAsync(`${KOK}doku/${avatar}/${dosya}`); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; } catch { return null; } };
+// Dönüştürülen avatarlar aynı köşe tamponunu paylaşan çok sayıda parçadan (avatar başına 3–25 çizim) oluşur.
+// Aynı malzemeyi kullanan parçalar, dizinleri art arda eklenerek tek ağda birleştirilir: karakter başına 2–4 çizim.
+function parcalariBirlestir(kok) {
+  const gruplar = new Map();
+  kok.traverse((o) => {
+    if (!o.isSkinnedMesh || !o.geometry.index) return;
+    const k = o.geometry.attributes.position; if (!gruplar.has(k)) gruplar.set(k, new Map());
+    const m = gruplar.get(k); if (!m.has(o.material)) m.set(o.material, []); m.get(o.material).push(o);
+  });
+  for (const m of gruplar.values()) for (const l of m.values()) {
+    if (l.length < 2) continue;
+    const ilk = l[0].geometry, toplam = l.reduce((t, o) => t + o.geometry.index.count, 0), dizi = new (ilk.attributes.position.count > 65535 ? Uint32Array : Uint16Array)(toplam);
+    let n = 0; for (const o of l) { dizi.set(o.geometry.index.array, n); n += o.geometry.index.count; }
+    const g = new THREE.BufferGeometry();
+    for (const [ad, oz] of Object.entries(ilk.attributes)) g.setAttribute(ad, oz);
+    g.morphAttributes = ilk.morphAttributes; g.morphTargetsRelative = ilk.morphTargetsRelative; g.setIndex(new THREE.BufferAttribute(dizi, 1));
+    g.boundingBox = ilk.boundingBox; g.boundingSphere = ilk.boundingSphere;
+    l[0].geometry = g; for (const o of l.slice(1)) o.parent.remove(o);
+  }
+}
+const glb = (ad) => { if (!onbellek.has(ad)) onbellek.set(ad, yukleyici.loadAsync(`${KOK}${ad}.glb`).then((g) => { if (!ad.startsWith('anim_')) parcalariBirlestir(g.scene); return g; })); return onbellek.get(ad); };
+// Dokular avatar başına bir kez yüklenir; aynı avatarı kullanan ajanlar aynı dokuyu ve malzemeyi paylaşır.
+const dokuOnbellek = new Map();
+const doku = (avatar, dosya, srgb) => { const a = `${avatar}/${dosya}`; if (!dokuOnbellek.has(a)) dokuOnbellek.set(a, dokuYukleyici.loadAsync(`${KOK}doku/${a}`).then((t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }).catch(() => null)); return dokuOnbellek.get(a); };
 const sinirla = (x, a, b) => Math.max(a, Math.min(b, x)), yum = (x) => { x = sinirla(x, 0, 1); return x * x * (3 - 2 * x); };
 function rng(tohum) { let a = tohum >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const ozet = (s) => [...String(s)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
@@ -69,7 +94,8 @@ function gozlukEkle(K, renk = 0x16171b) {
 }
 
 export async function rocketboxKarakter(ajan, { mobil = false } = {}) {
-  const tanim = AVATARLAR[ajan.avatar ?? ajan.id]; if (!tanim) return null;
+  const tanim = MODELLER[ajan.avatar] ? { model: ajan.avatar, ...MODELLER[ajan.avatar] } : AVATARLAR[ajan.avatar ?? ajan.id]; if (!tanim) return null;
+  let kendiGozluk = false;
   const ek = mobil ? '_m' : '';
   const [gltf, anim, tGovde, nGovde, tKafa, nKafa, tSac] = await Promise.all([
     glb(tanim.model), glb(`anim_${tanim.c}`),
@@ -77,9 +103,9 @@ export async function rocketboxKarakter(ajan, { mobil = false } = {}) {
     doku(tanim.model, `head_color${ek}.jpg`, true), mobil ? null : doku(tanim.model, 'head_normal.jpg'),
     tanim.sac === false ? null : doku(tanim.model, `opacity${ek}.png`, true),
   ]);
-  const r = rng(ozet(ajan.id) + 91), kok = new THREE.Group(), ic = new THREE.Group(), sahne = gltf.scene;
+  const r = rng(ozet(ajan.id) + 91), kok = new THREE.Group(), ic = new THREE.Group(), sahne = iskeletKlonla(gltf.scene); // her ajan kendi iskelet kopyasını alır (geometri ve malzeme paylaşılır)
   // Avatar santimetre ölçeğinde ve +z'ye bakar; istasyonda ajan −z'ye (masaya) bakar
-  ic.rotation.y = Math.PI; ic.scale.setScalar(0.01); ic.position.set(0, OTURMA.y, OTURMA.z); ic.add(sahne); kok.add(ic);
+  ic.rotation.y = Math.PI; ic.scale.setScalar(0.01 * Math.max(0.94, Math.min(1.06, ajan.gorunum?.boy ?? 1))); ic.position.set(0, OTURMA.y, OTURMA.z); ic.add(sahne); kok.add(ic);
   const aglar = [], K = {};
   sahne.traverse((o) => {
     if (o.isBone || o.type === 'Object3D') K[o.name] = o;
@@ -90,7 +116,7 @@ export async function rocketboxKarakter(ajan, { mobil = false } = {}) {
     else if (ad === 'kafa') { m.map = tKafa; m.normalMap = nKafa; m.roughness = 0.6; }
     else if (/glasses/i.test(ad)) {
       // Modelin kendi gözlüğü: kütüphanede ayrı dokusu yok; çerçevesiz, hafif füme cam olarak çizilir
-      m.map = null; m.color.set(0x1c2128); m.roughness = 0.1; m.metalness = 0.6; m.transparent = true; m.opacity = 0.3; m.depthWrite = false; o.castShadow = false; o.renderOrder = 3;
+      kendiGozluk = true; m.map = null; m.color.set(0x1c2128); m.roughness = 0.1; m.metalness = 0.6; m.transparent = true; m.opacity = 0.3; m.depthWrite = false; o.castShadow = false; o.renderOrder = 3;
     }
     else if (ad === 'sac') { if (tSac) { m.map = tSac; m.alphaTest = tanim.alfa ?? 0.38; m.alphaToCoverage = true; m.side = THREE.DoubleSide; m.roughness = 0.55; } else o.visible = false; }
     m.needsUpdate = true;
@@ -112,7 +138,7 @@ export async function rocketboxKarakter(ajan, { mobil = false } = {}) {
     for (const p of parmaklar) { let son = null; for (const e of p) { const yon = e.yon ?? son; son = yon; e.eksen = yerel(e.k, new THREE.Vector3().crossVectors(yon, ASAGI)); e.q0 = e.k.quaternion.clone(); } }
     return { y, s: y === 'L' ? -1 : 1, ust, on, el, parmaklar, parmakYerel: orta.position.clone().normalize(), avucYerel: yerel(el, ASAGI), faz: r() * 6 };
   });
-  if (ajan.gorunum?.gozluk) gozlukEkle(K);
+  if (ajan.gorunum?.gozluk && !kendiGozluk) gozlukEkle(K);
 
   // ---- Animasyon ----
   const karistirici = new THREE.AnimationMixer(sahne), eylem = {};
@@ -126,7 +152,9 @@ export async function rocketboxKarakter(ajan, { mobil = false } = {}) {
     if (taban) taban.crossFadeTo(e, sure, false); else e.fadeIn(0.01);
     taban = e;
   };
-  const tekOynat = (ad) => {
+  // Ses sistemi için durum: yazıyor mu, eli farede mi, kaç kez belirgin hareket etti (sandalye sesi)
+  const ses = { yaziyor: false, fare: false, hareket: 0 };
+  const tekOynat = (ad) => { ses.hareket++;
     const e = eylem[ad]; if (!e || !taban) return;
     e.reset(); e.setLoop(THREE.LoopOnce, 1); e.clampWhenFinished = true; e.setEffectiveWeight(1); e.fadeIn(0.7).play();
     taban.fadeOut(0.7); tek = e; tekBitis = e.getClip().duration - 0.9;
@@ -158,18 +186,30 @@ export async function rocketboxKarakter(ajan, { mobil = false } = {}) {
     }
   }
 
+  const golgeli = aglar.filter((o) => o.castShadow);
+  // Tek iskelet: klonlanan her ağ kendi iskelet kopyasını alır; hepsi ilkine bağlanır (karakter başına tek kemik dokusu).
+  // Kemik matrisleri yalnızca animasyon güncellendiği karelerde yeniden hesaplanır; seyrek güncellenen uzak
+  // karakterler her karede kemik dokusu yüklemez.
+  const iskelet = aglar[0]?.skeleton; let kirli = true;
+  if (iskelet) {
+    for (const o of aglar.slice(1)) if (o.skeleton !== iskelet && o.skeleton.bones.length === iskelet.bones.length) o.bind(iskelet, o.bindMatrix);
+    const asil = iskelet.update.bind(iskelet); iskelet.update = () => { if (kirli) { asil(); kirli = false; } };
+  }
   return {
-    kok,
+    kok, ses,
+    // Ayrıntı düzeyi: 0 yakın (gölgeli) · 1, 2, 4 uzak (gölgesiz) · 3 görüş alanı dışında (çizilmez)
+    lod(seviye) { ic.visible = seviye !== 3; for (const o of golgeli) o.castShadow = seviye === 0; },
     guncelle(dt, t, mod) {
       zaman += dt;
       // Mod → taban animasyon ve ara sıra tek seferlik doğal hareketler
       if (mod !== mod0) { mod0 = mod; tabanAyarla(mod === 'bosta' ? RAHAT : TABAN); if (tek) tekBitir(); sonraki = (mod === 'hata' ? 1.5 : 5) + r() * 8; }
       if (tek) { if (tek.time >= tekBitis || !tek.isRunning()) tekBitir(); }
       else if ((sonraki -= dt) <= 0) { const l = (TEK[mod] ?? TEK.bosta).filter((a) => eylem[a]); tekOynat(l[(r() * l.length) | 0]); sonraki = (mod === 'hata' ? 5 : mod === 'calisiyor' ? 16 : 9) + r() * (mod === 'calisiyor' ? 22 : 12); }
-      karistirici.update(dt);
+      karistirici.update(dt); kirli = true;
       if (!taban) return; // animasyon yoksa prosedürel katmanlar birikmesin
       const k = 1 - Math.exp(-dt * 3.2);
       yazma += ((mod === 'calisiyor' && !tek ? 1 : 0) - yazma) * k; bakma += ((mod === 'calisiyor' && !tek ? 0.75 : mod === 'hata' ? 0.35 : 0) - bakma) * k;
+      ses.yaziyor = yazma > 0.6 && fareT < 0.5; ses.fare = mod === 'calisiyor' && fareT > 0.6;
       kok.updateWorldMatrix(true, true);
       const kq = kok.getWorldQuaternion(new THREE.Quaternion());
       // Çalışırken öne doğru hafif eğilme

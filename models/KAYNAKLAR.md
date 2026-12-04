@@ -45,3 +45,9 @@ kloofendal_48d_partly_cloudy_puresky — 1K HDR (yansıma/çevre aydınlatması)
   (Poly Haven'da modern araç yok; Kenney araçları stilize/oyuncak oranlı; Sketchfab indirmeleri hesap girişi gerektirir).
 - **Ağaçlar** (`public/app/bitki.js`): çınar, ıhlamur, huş, kızılçam, ladin, servi, süs kirazı, Japon akçaağacı.
   Poly Haven ağaç modelleri 0,3–17 milyon üçgen olduğundan gerçek zamanlı kampüs için uygun değildir.
+
+## Sesler (`public/app/sesler/`)
+
+75 ses dosyasının tamamı `scripts/ses-uret.mjs` ile sayısal olarak sentezlenir (gürültü, süzgeç, salınıcı, zarf) ve `ffmpeg` ile MP3'e
+dönüştürülür; kayıt ya da üçüncü taraf örnek kullanılmaz, bu yüzden telif kısıtı yoktur. Yeniden üretmek için: `npm run sesler`.
+Telsiz ve konuşma uğultusu sesleri anlaşılır söz içermez. Oynatma: `public/app/ses.js`.

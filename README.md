@@ -13,3 +13,5 @@ Bu depo yalnızca derlenmiş statik siteyi içerir (4 Aralık 2026 tarihli anlı
 - Dış mekân modelleri, dokular ve HDRI: [Poly Haven](https://polyhaven.com) — CC0 (`models/KAYNAKLAR.md`).
 - İnsan karakterleri: [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) — MIT (`models/karakter/LICENSE.txt`).
 - Araçlar ve ağaçlar prosedürel olarak üretilir; filmdeki müzik ve efektler sentezlenmiştir.
+- Kampüs sesleri (`app/sesler/`) özgün sentezdir; kayıt ya da üçüncü taraf örnek içermez.
+- Ajan görevleri, iletişim kayıtları ve raporlar (görev veritabanı) bu sürümde yayınlanmaz; yönetim ekranı salt okunurdur.

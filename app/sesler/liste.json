@@ -1,0 +1,341 @@
+{
+ "_aciklama": "scripts/ses-uret.mjs tarafından üretilir. Tüm sesler özgün sentezdir.",
+ "sesler": {
+  "ort-arastirma": {
+   "sure": 14,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 100
+  },
+  "ort-astrofizik": {
+   "sure": 14,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 88
+  },
+  "ort-kontrol": {
+   "sure": 14,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 100
+  },
+  "ort-radyo": {
+   "sure": 14,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 107
+  },
+  "ort-kubbe": {
+   "sure": 14,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 75
+  },
+  "ort-veri": {
+   "sure": 14,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 108
+  },
+  "ort-superbilgisayar": {
+   "sure": 14,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 101
+  },
+  "ort-kutuphane": {
+   "sure": 14,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 85
+  },
+  "ort-konferans": {
+   "sure": 14,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 85
+  },
+  "ort-atrium": {
+   "sure": 14,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 79
+  },
+  "ort-ofis": {
+   "sure": 14,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 100
+  },
+  "ort-atolye": {
+   "sure": 14,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 100
+  },
+  "dis-gunduz": {
+   "sure": 20,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 277
+  },
+  "dis-gece": {
+   "sure": 20,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 292
+  },
+  "teleskop-motor": {
+   "sure": 4,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 42
+  },
+  "kubbe-donus": {
+   "sure": 6,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 53
+  },
+  "mirilti": {
+   "sure": 10,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 77
+  },
+  "klavye-1": {
+   "sure": 0.07,
+   "kb": 2
+  },
+  "klavye-2": {
+   "sure": 0.07,
+   "kb": 2
+  },
+  "klavye-3": {
+   "sure": 0.07,
+   "kb": 2
+  },
+  "klavye-4": {
+   "sure": 0.07,
+   "kb": 2
+  },
+  "klavye-5": {
+   "sure": 0.07,
+   "kb": 2
+  },
+  "klavye-6": {
+   "sure": 0.07,
+   "kb": 2
+  },
+  "klavye-bosluk": {
+   "sure": 0.1,
+   "kb": 2
+  },
+  "fare-1": {
+   "sure": 0.16,
+   "kb": 2
+  },
+  "fare-2": {
+   "sure": 0.16,
+   "kb": 2
+  },
+  "sandalye-1": {
+   "sure": 0.5,
+   "kb": 8
+  },
+  "sandalye-2": {
+   "sure": 0.42,
+   "kb": 5
+  },
+  "adim-sert-1": {
+   "sure": 0.26,
+   "kb": 3
+  },
+  "adim-sert-2": {
+   "sure": 0.26,
+   "kb": 3
+  },
+  "adim-sert-3": {
+   "sure": 0.26,
+   "kb": 3
+  },
+  "adim-sert-4": {
+   "sure": 0.26,
+   "kb": 3
+  },
+  "adim-yumusak-1": {
+   "sure": 0.22,
+   "kb": 3
+  },
+  "adim-yumusak-2": {
+   "sure": 0.22,
+   "kb": 3
+  },
+  "adim-yumusak-3": {
+   "sure": 0.22,
+   "kb": 3
+  },
+  "inis": {
+   "sure": 0.25,
+   "kb": 3
+  },
+  "sayfa-1": {
+   "sure": 0.38,
+   "kb": 5
+  },
+  "sayfa-2": {
+   "sure": 0.3,
+   "kb": 4
+  },
+  "kitap": {
+   "sure": 0.3,
+   "kb": 3
+  },
+  "pc-ac": {
+   "sure": 1.9,
+   "kb": 17
+  },
+  "pc-kapat": {
+   "sure": 1.9,
+   "kb": 17
+  },
+  "gorev-basla": {
+   "sure": 1.18,
+   "kb": 8
+  },
+  "gorev-bitti": {
+   "sure": 1.99,
+   "kb": 12
+  },
+  "gorev-ata": {
+   "sure": 0.8,
+   "kb": 5
+  },
+  "bildirim": {
+   "sure": 1.38,
+   "kb": 8
+  },
+  "hata": {
+   "sure": 0.7,
+   "kb": 6
+  },
+  "ui-tik": {
+   "sure": 0.038,
+   "kb": 1
+  },
+  "ui-ac": {
+   "sure": 0.14,
+   "kb": 2
+  },
+  "ui-kapat": {
+   "sure": 0.13,
+   "kb": 2
+  },
+  "pencere-ac": {
+   "sure": 0.22,
+   "kb": 3
+  },
+  "pencere-kapat": {
+   "sure": 0.2,
+   "kb": 3
+  },
+  "kapi-ac": {
+   "sure": 1,
+   "kb": 9
+  },
+  "kapi-kapat": {
+   "sure": 1,
+   "kb": 9
+  },
+  "gozlem-basla": {
+   "sure": 1.5,
+   "kb": 14
+  },
+  "gozlem-dur": {
+   "sure": 1.2,
+   "kb": 12
+  },
+  "kamera-gecis": {
+   "sure": 0.42,
+   "kb": 5
+  },
+  "fp-gir": {
+   "sure": 0.5,
+   "kb": 5
+  },
+  "fp-cik": {
+   "sure": 0.5,
+   "kb": 6
+  },
+  "kus-1": {
+   "sure": 1.16,
+   "kb": 7
+  },
+  "kus-2": {
+   "sure": 0.68,
+   "kb": 4
+  },
+  "kus-3": {
+   "sure": 1,
+   "kb": 7
+  },
+  "kus-4": {
+   "sure": 0.68,
+   "kb": 4
+  },
+  "kus-5": {
+   "sure": 1.16,
+   "kb": 7
+  },
+  "arac-gecis": {
+   "sure": 6,
+   "kb": 47
+  },
+  "arac-park": {
+   "sure": 2.4,
+   "kb": 16
+  },
+  "telsiz-1": {
+   "sure": 1.482,
+   "kb": 16
+  },
+  "telsiz-2": {
+   "sure": 1.15,
+   "kb": 12
+  },
+  "telsiz-3": {
+   "sure": 1.616,
+   "kb": 16
+  },
+  "bip-1": {
+   "sure": 0.09,
+   "kb": 1
+  },
+  "bip-2": {
+   "sure": 0.3,
+   "kb": 3
+  },
+  "teleskop-kilit": {
+   "sure": 0.2,
+   "kb": 2
+  },
+  "muzik-uzay": {
+   "sure": 48,
+   "dongu": true,
+   "bas": 0.12,
+   "kb": 631
+  },
+  "sin-logo": {
+   "sure": 4.2,
+   "kb": 37
+  },
+  "sin-kubbe": {
+   "sure": 5.5,
+   "kb": 68
+  },
+  "sin-kapanis": {
+   "sure": 5,
+   "kb": 29
+  }
+ }
+}
