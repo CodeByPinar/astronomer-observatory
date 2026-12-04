@@ -11,4 +11,5 @@ Bu depo yalnızca derlenmiş statik siteyi içerir (4 Aralık 2026 tarihli anlı
 
 - 3B motor: [three.js](https://threejs.org) — MIT (`vendor/three/LICENSE`).
 - Dış mekân modelleri, dokular ve HDRI: [Poly Haven](https://polyhaven.com) — CC0 (`models/KAYNAKLAR.md`).
+- İnsan karakterleri: [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) — MIT (`models/karakter/LICENSE.txt`).
 - Araçlar ve ağaçlar prosedürel olarak üretilir; filmdeki müzik ve efektler sentezlenmiştir.

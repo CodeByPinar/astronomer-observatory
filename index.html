@@ -266,7 +266,7 @@ body.mobil .fp-mobil { display: block; } body.mobil .fp-ipucu { display: none; }
   .etiket .k { font-size: 11px; max-width: 170px; }
 }
 </style>
-<script>window.AO_GENEL = {"taban":"/astronomer-observatory/","zaman":"2026-12-03T23:35:32.884Z","tarih":"4 Aralık 2026","tarihEn":"4 December 2026","gok":{"ayarlar":"gok/ayarlar.json","parlak-yildizlar":"gok/parlak-yildizlar.json","otegezegen?mod=tum":"gok/otegezegen-tum.json"}};</script>
+<script>window.AO_GENEL = {"taban":"/astronomer-observatory/","zaman":"2026-12-04T08:24:26.544Z","tarih":"4 Aralık 2026","tarihEn":"4 December 2026","gok":{"ayarlar":"gok/ayarlar.json","parlak-yildizlar":"gok/parlak-yildizlar.json","otegezegen?mod=tum":"gok/otegezegen-tum.json"}};</script>
 <script src="/astronomer-observatory/app/genel.js"></script>
 <script type="importmap">
 { "imports": { "three": "/astronomer-observatory/vendor/three/build/three.module.js", "three/addons/": "/astronomer-observatory/vendor/three/examples/jsm/" } }
@@ -334,6 +334,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { varliklariYukle, kampusOlustur } from '/astronomer-observatory/app/kampus.js?v=5';
 import { studyoKur } from '/astronomer-observatory/app/studyo.js?v=3';
+import { rocketboxKarakter } from '/astronomer-observatory/app/karakter.js?v=1';
 import { OFIS, TELESKOP, teleskopAdim } from '/astronomer-observatory/app/ortak.js';
 import { i18nBaslat, t, tv, dil, dilAyarla, dilDinle, uygula as i18nUygula, kisaZamanB, saatB, sayiB, eksikCeviriler } from '/astronomer-observatory/app/i18n.js';
 import { kabukKur, kabukGuncelle, bolumAc, panelYoneticisi, aramaKapat } from '/astronomer-observatory/app/kabuk.js';
@@ -2692,6 +2693,9 @@ async function karakterOlustur(ajan) {
       bildir(t('hata.modelYuklenemedi', { ad: ajan.ad }), 'hata');
     }
   }
+  // Gerçekçi avatar (app/karakter.js); yüklenemezse eski prosedürel karakter kullanılır
+  try { const k = await rocketboxKarakter(ajan, { mobil: MOBIL }); if (k) return k; }
+  catch (e) { console.warn(`[karakter] ${ajan.ad} için avatar yüklenemedi; prosedürel karakter kullanılıyor:`, e); }
   return insanYap(ajan.gorunum ?? {}, ozet(ajan.id));
 }
 

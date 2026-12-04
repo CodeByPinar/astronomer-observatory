@@ -1,6 +1,18 @@
-# Dış mekân varlıkları — kaynak ve lisans
+# 3B varlıklar — kaynak ve lisans
 
-Bu klasördeki tüm dosyalar [Poly Haven](https://polyhaven.com) üzerinden indirilmiştir.
+## İnsan karakterleri (`karakter/`)
+
+Kaynak: [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) — Lisans: **MIT**
+(telif: Microsoft Corporation; lisans metni `karakter/LICENSE.txt` içinde, dağıtımda birlikte bulunmalıdır).
+
+- 12 avatar FBX'ten GLB'ye dönüştürüldü; dokular 1024 px (mobil için 512 px, `_m`) boyutuna küçültüldü.
+- `anim_m.glb` / `anim_f.glb`: kütüphanenin masada oturma hareket yakalama klipleri (`sit_table_*`), 12 kare/sn.
+- Ajan–avatar eşlemesi ve prosedürel katmanlar (kol IK, parmak, bakış, göz kırpma, gözlük): `public/app/karakter.js`.
+- Kıyafetlerde gerçek kurum logosu yoktur. Avatar yüklenemezse eski prosedürel karakter kullanılır.
+
+## Dış mekân varlıkları
+
+Bu bölümdeki tüm dosyalar [Poly Haven](https://polyhaven.com) üzerinden indirilmiştir.
 Lisans: **CC0 1.0** (kamu malı; atıf zorunlu değildir, ticari kullanım serbesttir) — https://polyhaven.com/license
 
 Yeniden indirmek için: `node scripts/varliklari-indir.mjs public/models`
